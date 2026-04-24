@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Melhiq Hotel Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #0b1a2b; color: white; }
+        .gold { color: #d4af37; }
+        .bg-gold { background: #d4af37; }
+        .card { background: #1a304a; border-radius: 15px; overflow: hidden; border: 1px solid #2d4a6d; }
+    </style>
+</head>
+<body class="pb-20">
+    <header class="p-4 border-b border-yellow-600 sticky top-0 bg-[#0b1a2b] z-50 flex justify-between items-center shadow-xl">
+        <h1 class="text-xl font-bold gold">MELHIQ HOTEL</h1>
+        <button onclick="toggleCart()" class="bg-gold text-black px-4 py-2 rounded-full font-bold shadow-lg">🛒 <span id="cartCount">0</span></button>
+    </header>
+
+    <div class="p-4 max-w-md mx-auto">
+        <input type="text" id="search" onkeyup="filterMenu()" placeholder="ምግብ ፈልግ..." class="w-full p-3 mb-4 rounded-lg bg-[#1a304a] border border-gray-600 text-sm">
+        <div id="items-grid" class="space-y-4"></div>
+    </div>
+
+    <div id="cart-sidebar" class="fixed right-0 top-0 w-full h-full bg-[#10243a] transform translate-x-full transition-all duration-300 p-6 z-[60] flex flex-col">
+        <h2 class="gold text-2xl font-bold mb-4">ትዕዛዝዎ</h2>
+        <div id="cart-list" class="flex-1 overflow-y-auto"></div>
+        <div class="mt-4 border-t border-gray-700 pt-4">
+            <input type="number" id="table-no" class="w-full p-3 mb-2 text-black rounded font-bold" placeholder="የጠረጴዛ ቁጥር">
+            <textarea id="order-note" class="w-full p-2 mb-2 text-black rounded text-sm" placeholder="አስተያየት ካለዎት..."></textarea>
+            <select id="payment-method" class="w-full p-3 mb-4 text-black rounded font-bold">
+                <option value="Cash">Cash (ጥሬ ገንዘብ)</option>
+                <option value="Telebirr">Telebirr (ቴሌብር)</option>
+            </select>
+            <div class="text-xl font-bold mb-4 flex justify-between"><span>ጠቅላላ፡</span> <span class="gold"><span id="total-price">0</span> ETB</span></div>
+            <button onclick="submitOrder()" id="order-btn" class="w-full bg-gold text-black font-extrabold p-4 rounded-xl">ትዕዛዙን አረጋግጥ</button>
+            <button onclick="toggleCart()" class="w-full mt-4 text-gray-400">ተመለስ</button>
+        </div>
+    </div>
+
+    <div id="success-modal" class="fixed inset-0 bg-black bg-opacity-90 z-[100] hidden flex flex-col items-center justify-center p-6 text-center">
+        <div class="bg-[#1a304a] p-8 rounded-2xl border-2 border-gold shadow-2xl">
+            <div class="text-6xl mb-4">✅</div>
+            <h2 class="gold text-2xl font-bold mb-2">ተልኳል!</h2>
+            <p class="text-gray-300 mb-2">የትዕዛዝ መለያ ቁጥር (Order ID):</p>
+            <div id="display-order-id" class="text-3xl font-black bg-gray-800 p-4 rounded-lg text-white mb-6 border border-gold"></div>
+            <button onclick="location.reload()" class="bg-gold text-black px-8 py-3 rounded-full font-bold">እሺ</button>
+        </div>
+    </div>
+
+    <script>
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbzWKu66VOX5IC3OPUvbfDSQ2HbFNuenePCJl4HXjAwE5c6kkbZSCXJrRdec33IToH1h/exec'; // <--- እዚህ ጋር ሊንኩን ቀይር
+        const menuItems = [
+            { id: 1, name: "Special Ful", price: 150, img: "https://images.unsplash.com/photo-1541518763669-279f00ed4243?w=200" },
+            { id: 2, name: "Beef Burger", price: 350, img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200" }
+        ];
+
+        let cart = [];
+        function renderMenu(items = menuItems) {
+            document.getElementById('items-grid').innerHTML = items.map(item => `
+                <div class="card flex items-center p-2">
+                    <img src="${item.img}" class="w-20 h-20 rounded-lg object-cover">
+                    <div class="ml-4 flex-1">
+                        <h3 class="font-bold gold">${item.name}</h3>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-sm">${item.price} ETB</span>
+                            <button onclick="addToCart(${item.id})" class="bg-gold text-black px-3 py-1 rounded font-bold text-xs">+ አክል</button>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        function addToCart(id) { cart.push(menuItems.find(i => i.id === id)); updateCart(); }
+        function updateCart() {
+            document.getElementById('cartCount').innerText = cart.length;
+            document.getElementById('cart-list').innerHTML = cart.map((item, i) => `<div class="bg-[#1a304a] p-2 rounded mb-2 flex justify-between text-xs"><span>${item.name}</span><button onclick="cart.splice(${i},1);updateCart()" class="text-red-500">X</button></div>`).join('');
+            document.getElementById('total-price').innerText = cart.reduce((s, i) => s + i.price, 0);
+        }
+
+        async function submitOrder() {
+            const table = document.getElementById('table-no').value;
+            if (!table || cart.length === 0) return alert("መረጃ ያሟሉ!");
+            const btn = document.getElementById('order-btn');
+            btn.disabled = true; btn.innerText = "በመላክ ላይ...";
+            
+            const orderData = { action: "order", table: "T-"+table, items: cart.map(i => i.name).join(", "), quantity: cart.length, total: document.getElementById('total-price').innerText, payment: document.getElementById('payment-method').value, note: document.getElementById('order-note').value };
+
+            try {
+                const res = await fetch(scriptURL, { method: 'POST', body: JSON.stringify(orderData) });
+                const orderId = await res.text();
+                document.getElementById('display-order-id').innerText = orderId;
+                document.getElementById('success-modal').classList.remove('hidden');
+            } catch (e) { alert("ትዕዛዝ ተልኳል!"); }
+        }
+        function toggleCart() { document.getElementById('cart-sidebar').classList.toggle('translate-x-full'); }
+        renderMenu();
+    </script>
+</body>
+</html>

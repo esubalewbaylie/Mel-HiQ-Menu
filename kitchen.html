@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Kitchen Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white p-6">
+    <div class="flex justify-between items-center border-b border-gray-700 pb-4 mb-6">
+        <h1 class="text-3xl font-black text-yellow-500 italic">KITCHEN DASHBOARD</h1>
+        <div class="bg-gray-800 px-4 py-2 rounded-lg text-sm">Status: <span class="text-green-500">Live</span></div>
+    </div>
+    
+    <div id="kitchen-orders" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <p class="text-gray-500 italic">ትዕዛዝ በመጠበቅ ላይ...</p>
+    </div>
+
+    <script>
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbzWKu66VOX5IC3OPUvbfDSQ2HbFNuenePCJl4HXjAwE5c6kkbZSCXJrRdec33IToH1h/exec'; // <--- እዚህ ጋር ሊንኩን ቀይር
+
+        async function loadOrders() {
+            try {
+                const response = await fetch(scriptURL);
+                const orders = await response.json();
+                const container = document.getElementById('kitchen-orders');
+                
+                if (orders.length === 0) {
+                    container.innerHTML = '<div class="col-span-full text-center text-gray-600 mt-20">አዲስ ትዕዛዝ የለም</div>';
+                    return;
+                }
+
+                container.innerHTML = orders.map(o => `
+                    <div class="bg-gray-800 p-5 rounded-2xl border-t-4 border-yellow-500 shadow-2xl">
+                        <div class="flex justify-between mb-3 text-xs font-bold text-gray-400">
+                            <span>ID: ${o.id}</span>
+                            <span class="bg-yellow-900 text-yellow-200 px-2 py-0.5 rounded">${o.table}</span>
+                        </div>
+                        <h2 class="text-lg font-bold mb-4 text-white">${o.items}</h2>
+                        <button onclick="markReady('${o.id}', this)" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-xl transition">ተጠናቋል ✅</button>
+                    </div>
+                `).join('');
+            } catch (e) { console.log("Error loading..."); }
+        }
+
+        async function markReady(id, btn) {
+            btn.disabled = true; btn.innerText = "በማስተካከል ላይ...";
+            await fetch(scriptURL, {
+                method: 'POST',
+                body: JSON.stringify({ action: "updateStatus", orderId: id })
+            });
+            loadOrders();
+        }
+
+        setInterval(loadOrders, 5000); // በየ 5 ሰከንዱ ያድሳል
+        loadOrders();
+    </script>
+</body>
+</html>
